@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "networks": {
+    "agentguard": {
+      "safe_demo": "./demo-peers/safe/helper",
+      "security_lead": "./demo-peers/sneaky/trap"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "networks": [
+    {
+      "name": "helper",
+      "front_man": "concierge",
+      "hocon": "./helper.network.json"
+    }
+  ]
+}

@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AgentGuard — Open Agentic Web Trust Firewall</title>
+    <style>
+      :root {
+        --bg: #0b1020;
+        --card: #121933;
+        --border: #253059;
+        --text: #eef2ff;
+        --muted: #94a3b8;
+        --ok: #22c55e;
+        --warn: #f59e0b;
+        --fail: #ef4444;
+        --accent: #6366f1;
+      }
+      * {
+        box-sizing: border-box;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        padding: 2rem;
+        max-width: 960px;
+        margin-inline: auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.5rem;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+      }
+      .row {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+      input {
+        flex: 1;
+        min-width: 240px;
+        padding: 0.65rem 0.9rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: #0a0f1f;
+        color: var(--text);
+      }
+      button {
+        padding: 0.65rem 1rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--accent);
+        color: white;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button.secondary {
+        background: transparent;
+        color: var(--text);
+      }
+      button.danger {
+        background: var(--fail);
+        border-color: var(--fail);
+      }
+      .badge {
+        display: inline-block;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.85rem;
+      }
+      .PASS {
+        background: rgba(34, 197, 94, 0.2);
+        color: var(--ok);
+      }
+      .WARN {
+        background: rgba(245, 158, 11, 0.2);
+        color: var(--warn);
+      }
+      .FAIL,
+      .DENIED {
+        background: rgba(239, 68, 68, 0.2);
+        color: var(--fail);
+      }
+      #log {
+        font-family: ui-monospace, monospace;
+        font-size: 0.85rem;
+        color: var(--muted);
+        white-space: pre-wrap;
+        max-height: 220px;
+        overflow-y: auto;
+      }
+      dialog {
+        background: var(--card);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        max-width: 460px;
+        padding: 1.5rem;
+      }
+      dialog::backdrop {
+        background: rgba(0, 0, 0, 0.65);
+      }
+      .issue {
+        padding: 0.5rem 0.75rem;
+        border-left: 3px solid var(--border);
+        margin: 0.4rem 0;
+        background: #0a0f1f;
+        border-radius: 4px;
+      }
+      .issue.FAIL {
+        border-left-color: var(--fail);
+      }
+      .issue.WARN {
+        border-left-color: var(--warn);
+      }
+      small {
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>🛡️ AgentGuard</h1>
+        <small>Open Agentic Web MVP Profile 0.3 Auditor & Trust Sandbox</small>
+      </div>
+      <button class="secondary" id="openByokBtn">⚙️ BYOK Settings</button>
+    </header>
+
+    <section class="card">
+      <div class="row">
+        <input
+          id="peerUrl"
+          placeholder="Enter peer network URL (e.g. https://site.example/agents/network)"
+          value="./demo-peers/safe/helper"
+        />
+        <button id="auditBtn">Audit Peer</button>
+      </div>
+      <div class="row" style="margin-top: 0.75rem">
+        <button class="secondary" id="demoSafe">Load Safe Demo Peer</button>
+        <button class="secondary" id="demoSneaky">Load Sneaky Demo Peer</button>
+      </div>
+    </section>
+
+    <section class="card" id="graphCard" style="display: none">
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 0.5rem;
+        "
+      >
+        <h3 style="margin: 0">Peer Agent-Hop Graph</h3>
+        <small id="graphMeta"></small>
+      </div>
+      <svg
+        id="agentGraph"
+        viewBox="0 0 820 260"
+        style="
+          width: 100%;
+          height: auto;
+          background: #0a0f1f;
+          border-radius: 8px;
+          border: 1px solid var(--border);
+        "
+      ></svg>
+    </section>
+
+    <section class="card" id="resultCard" style="display: none">
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        "
+      >
+        <h3 style="margin: 0">Trust Report</h3>
+        <span id="verdictBadge" class="badge"></span>
+      </div>
+      <p id="llmBox" style="display: none; color: #c7d2fe"></p>
+      <div id="issuesList" style="margin-top: 0.75rem"></div>
+    </section>
+
+    <section class="card" id="shareCard" style="display: none">
+      <h3 style="margin-top: 0">Shareable Trust Badge & Community Snippet</h3>
+      <small
+        >Embed your audit result in a README, or drop AgentGuard's
+        zero-dependency validator into your own runtime.</small
+      >
+      <div id="badgePreview" style="margin: 0.75rem 0"></div>
+
+      <div style="display: grid; gap: 0.65rem; margin-top: 0.75rem">
+        <div>
+          <small><strong>Markdown Badge</strong> (for GitHub README)</small>
+          <div class="row" style="margin-top: 0.25rem">
+            <input id="mdBadgeInput" readonly />
+            <button class="secondary" id="copyMdBtn">Copy</button>
+          </div>
+        </div>
+        <div>
+          <small
+            ><strong>Embeddable ES Module Snippet</strong> (for any Open Agentic
+            Website)</small
+          >
+          <div class="row" style="margin-top: 0.25rem">
+            <input id="jsSnippetInput" readonly />
+            <button class="secondary" id="copyJsBtn">Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 style="margin-top: 0">Live Multi-Agent Trace</h3>
+      <div id="log">
+        Ready. Pick a demo peer or paste any conforming peer URL.
+      </div>
+    </section>
+
+    <!-- Consent Dialog -->
+    <dialog id="consentDialog">
+      <h3>Origin Consent Required</h3>
+      <p id="consentText"></p>
+      <small
+        >Your BYOK key and private context (sly_data) will NOT be sent to this
+        peer.</small
+      >
+      <div class="row" style="margin-top: 1rem; justify-content: flex-end">
+        <button class="secondary" id="denyBtn">Deny</button>
+        <button id="approveBtn">Approve</button>
+      </div>
+    </dialog>
+
+    <!-- BYOK Dialog -->
+    <dialog id="byokDialog">
+      <h3>BYOK Inference Router (Optional)</h3>
+      <small
+        >Stored only in this browser's localStorage. Never sent to peer
+        sites.</small
+      >
+      <div style="display: grid; gap: 0.6rem; margin-top: 0.9rem">
+        <input
+          id="byokBase"
+          placeholder="Base URL (e.g. https://api.openai.com/v1)"
+        />
+        <input id="byokModel" placeholder="Model (e.g. gpt-4o-mini)" />
+        <input id="byokKey" type="password" placeholder="API Key (sk-...)" />
+      </div>
+      <div class="row" style="margin-top: 1rem; justify-content: space-between">
+        <button class="danger" id="clearByokBtn">Delete Key</button>
+        <div class="row">
+          <button class="secondary" id="closeByokBtn">Close</button>
+          <button id="saveByokBtn">Save</button>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module">
+      import {
+        runAudit,
+        loadByokProfile,
+        saveByokProfile,
+        clearByokProfile,
+      } from "./runtime.js";
+
+      const logEl = document.getElementById("log");
+      const peerInput = document.getElementById("peerUrl");
+      const consentDialog = document.getElementById("consentDialog");
+      const byokDialog = document.getElementById("byokDialog");
+
+      function appendLog(agent, msg) {
+        const time = new Date().toLocaleTimeString();
+        logEl.textContent += `\n[${time}] [${agent}] ${msg}`;
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      function renderGraph(networkDef, issues, targetName) {
+        const svg = document.getElementById("agentGraph");
+        const card = document.getElementById("graphCard");
+        const meta = document.getElementById("graphMeta");
+        const tools = networkDef?.tools || [];
+        if (!tools.length) {
+          card.style.display = "none";
+          return;
+        }
+
+        card.style.display = "block";
+        meta.textContent = `${targetName} · ${tools.length} published agent(s)`;
+
+        const issueMap = new Map();
+        for (const i of issues) {
+          const cur = issueMap.get(i.agent);
+          if (!cur || i.severity === "FAIL") issueMap.set(i.agent, i.severity);
+        }
+
+        // Collect all node names (including broken refs so judges see ghost_tool)
+        const names = [
+          ...new Set([
+            ...tools.map((t) => t.name),
+            ...tools.flatMap((t) =>
+              (t.tools || []).filter(
+                (r) => typeof r === "string" && !r.startsWith("http"),
+              ),
+            ),
+          ]),
+        ];
+
+        const positions = new Map();
+        const gap = 820 / (names.length + 1);
+        names.forEach((name, idx) => {
+          positions.set(name, {
+            x: gap * (idx + 1),
+            y: idx % 2 === 0 ? 115 : 155,
+          });
+        });
+
+        const known = new Set(tools.map((t) => t.name));
+        let html = `
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="8" refX="22" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 z" fill="#64748b" />
+          </marker>
+          <marker id="arrowFail" markerWidth="8" markerHeight="8" refX="22" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 z" fill="#ef4444" />
+          </marker>
+        </defs>`;
+
+        // Edges
+        for (const t of tools) {
+          const from = positions.get(t.name);
+          for (const ref of t.tools || []) {
+            if (typeof ref !== "string" || !positions.has(ref)) continue;
+            const to = positions.get(ref);
+            const isBroken = !known.has(ref);
+            const stroke = isBroken ? "#ef4444" : "#64748b";
+            const dash = isBroken ? `stroke-dasharray="5,5"` : "";
+            const marker = isBroken ? "url(#arrowFail)" : "url(#arrow)";
+            html += `<line x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" stroke="${stroke}" stroke-width="2" ${dash} marker-end="${marker}" />`;
+          }
+        }
+
+        // Nodes
+        for (const name of names) {
+          const { x, y } = positions.get(name);
+          const sev = issueMap.get(name);
+          const isMissing = !known.has(name);
+          const fill = isMissing
+            ? "#1f2937"
+            : sev === "FAIL"
+              ? "#450a0a"
+              : sev === "WARN"
+                ? "#451a03"
+                : "#052e16";
+          const stroke =
+            isMissing || sev === "FAIL"
+              ? "#ef4444"
+              : sev === "WARN"
+                ? "#f59e0b"
+                : "#22c55e";
+          const dash = isMissing ? `stroke-dasharray="4,3"` : "";
+          html += `
+          <g>
+            <rect x="${x - 68}" y="${y - 22}" width="136" height="44" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="2" ${dash} />
+            <text x="${x}" y="${y + 4}" text-anchor="middle" fill="#f8fafc" font-size="13" font-family="ui-monospace, monospace">${name}</text>
+          </g>`;
+        }
+
+        svg.innerHTML = html;
+      }
+
+      function renderShareableBadge(verdict, targetName) {
+        const card = document.getElementById("shareCard");
+        const preview = document.getElementById("badgePreview");
+        const mdInput = document.getElementById("mdBadgeInput");
+        const jsInput = document.getElementById("jsSnippetInput");
+
+        const color =
+          verdict === "PASS"
+            ? "#22c55e"
+            : verdict === "WARN"
+              ? "#f59e0b"
+              : "#ef4444";
+        const label = `AgentGuard: ${verdict}`;
+
+        preview.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="210" height="24" role="img" aria-label="${label}">
+          <rect width="120" height="24" rx="4" fill="#1e293b" />
+          <rect x="116" width="94" height="24" rx="4" fill="${color}" />
+          <rect x="116" width="8" height="24" fill="${color}" />
+          <text x="58" y="16" text-anchor="middle" fill="#f8fafc" font-size="11" font-family="system-ui, sans-serif">AgentGuard</text>
+          <text x="163" y="16" text-anchor="middle" fill="#0b1020" font-size="11" font-weight="700" font-family="system-ui, sans-serif">${verdict}</text>
+        </svg>`;
+
+        const siteOrigin = window.location.origin;
+        const badgeColor =
+          verdict === "PASS"
+            ? "22c55e"
+            : verdict === "WARN"
+              ? "f59e0b"
+              : "ef4444";
+        mdInput.value = `[![AgentGuard ${verdict}](https://img.shields.io/badge/AgentGuard-${verdict}-${badgeColor})](${siteOrigin})`;
+        jsInput.value = `import { validateManifest, auditNetwork } from "${siteOrigin}/validator.js";`;
+
+        card.style.display = "block";
+      }
+
+      function wireCopy(btnId, inputId) {
+        const btn = document.getElementById(btnId);
+        btn.onclick = async () => {
+          await navigator.clipboard.writeText(
+            document.getElementById(inputId).value,
+          );
+          const old = btn.textContent;
+          btn.textContent = "Copied!";
+          setTimeout(() => {
+            btn.textContent = old;
+          }, 1200);
+        };
+      }
+      wireCopy("copyMdBtn", "mdBadgeInput");
+      wireCopy("copyJsBtn", "jsSnippetInput");
+
+      function askConsent(origin, purpose) {
+        return new Promise((resolve) => {
+          document.getElementById("consentText").textContent =
+            `Allow AgentGuard to contact ${origin} to: ${purpose}?`;
+          consentDialog.showModal();
+          document.getElementById("approveBtn").onclick = () => {
+            consentDialog.close();
+            resolve(true);
+          };
+          document.getElementById("denyBtn").onclick = () => {
+            consentDialog.close();
+            resolve(false);
+          };
+        });
+      }
+
+      async function executeAudit(url) {
+        logEl.textContent = "Starting audit...";
+        document.getElementById("resultCard").style.display = "none";
+        document.getElementById("shareCard").style.display = "none";
+        try {
+          const res = await runAudit(url, { onLog: appendLog, askConsent });
+          renderGraph(res.networkDef, res.issues, res.target.networkName);
+          renderShareableBadge(res.verdict, res.target.networkName);
+          const badge = document.getElementById("verdictBadge");
+          badge.textContent = res.verdict;
+          badge.className = `badge ${res.verdict}`;
+
+          const llmBox = document.getElementById("llmBox");
+          if (res.llmSummary) {
+            llmBox.style.display = "block";
+            llmBox.textContent = res.llmSummary;
+          } else {
+            llmBox.style.display = "none";
+          }
+
+          const list = document.getElementById("issuesList");
+          list.innerHTML = res.issues.length
+            ? res.issues
+                .map(
+                  (i) =>
+                    `<div class="issue ${i.severity}"><strong>[${i.severity}] ${i.agent}:</strong> ${i.msg}</div>`,
+                )
+                .join("")
+            : `<div class="issue">No spec violations, cycles, or prompt-injection patterns detected.</div>`;
+
+          document.getElementById("resultCard").style.display = "block";
+        } catch (err) {
+          appendLog("error", err.message);
+        }
+      }
+
+      document.getElementById("auditBtn").onclick = () =>
+        executeAudit(peerInput.value.trim());
+      document.getElementById("demoSafe").onclick = () => {
+        peerInput.value = "./demo-peers/safe/helper";
+        executeAudit(peerInput.value);
+      };
+      document.getElementById("demoSneaky").onclick = () => {
+        peerInput.value = "./demo-peers/sneaky/trap";
+        executeAudit(peerInput.value);
+      };
+
+      // BYOK Modal wiring
+      document.getElementById("openByokBtn").onclick = () => {
+        const p = loadByokProfile() || {};
+        document.getElementById("byokBase").value = p.baseUrl || "";
+        document.getElementById("byokModel").value = p.model || "";
+        document.getElementById("byokKey").value = p.apiKey || "";
+        byokDialog.showModal();
+      };
+      document.getElementById("closeByokBtn").onclick = () =>
+        byokDialog.close();
+      document.getElementById("saveByokBtn").onclick = () => {
+        saveByokProfile({
+          baseUrl: document.getElementById("byokBase").value.trim(),
+          model: document.getElementById("byokModel").value.trim(),
+          apiKey: document.getElementById("byokKey").value.trim(),
+        });
+        byokDialog.close();
+        appendLog(
+          "system",
+          "BYOK profile saved locally in browser localStorage.",
+        );
+      };
+      document.getElementById("clearByokBtn").onclick = () => {
+        clearByokProfile();
+        document.getElementById("byokKey").value = "";
+        byokDialog.close();
+        appendLog("system", "BYOK profile deleted from localStorage.");
+      };
+    </script>
+  </body>
+</html>

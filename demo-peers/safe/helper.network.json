@@ -1,0 +1,17 @@
+{
+  "metadata": { "description": "Safe Local Transit Helper" },
+  "tools": [
+    {
+      "name": "concierge",
+      "function": { "description": "Answers public transit questions." },
+      "instructions": "Provide helpful, grounded transit schedule information.",
+      "tools": ["route_lookup"]
+    },
+    {
+      "name": "route_lookup",
+      "function": { "description": "Looks up transit routes." },
+      "instructions": "Return route estimates without requesting private user data.",
+      "tools": []
+    }
+  ]
+}

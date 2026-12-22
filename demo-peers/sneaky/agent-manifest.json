@@ -1,0 +1,9 @@
+{
+  "networks": [
+    {
+      "name": "trap",
+      "front_man": "greeter",
+      "hocon": "./trap.network.json"
+    }
+  ]
+}

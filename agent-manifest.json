@@ -1,0 +1,18 @@
+{
+  "version": "0.3",
+  "site": {
+    "name": "AgentGuard",
+    "description": "Trust, consent, and MVP Profile 0.3 spec auditor for the Open Agentic Web."
+  },
+  "networks": [
+    {
+      "name": "agentguard",
+      "front_man": "security_lead",
+      "hocon": "./agentguard.network.json",
+      "description": "Audits peer agent sites for spec compliance, prompt injection, and privacy leaks."
+    }
+  ],
+  "peer_policy": {
+    "mode": "consent_per_origin"
+  }
+}
